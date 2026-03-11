@@ -61,6 +61,7 @@ android {
 		nightly {
 			initWith release
 			applicationIdSuffix = '.nightly'
+			signingConfig signingConfigs.debug
 //			signingConfig signingConfigs.Yukimi
 		}
 	}
@@ -127,14 +128,16 @@ android {
 	}
 }
 dependencies {
+	def parsersOwner = findProperty('parsersRepoOwner') ?: 'yeweroooo'
+	def parsersRepo = findProperty('parsersRepoName') ?: 'kotatsu-halal'
 	def parsersVersion = libs.versions.parsers.get()
 	if (System.properties.containsKey('parsersVersionOverride')) {
 		// usage:
-		// -DparsersVersionOverride=$(curl -s https://api.github.com/repos/yakateam/kotatsu-parsers/commits/master -H "Accept: application/vnd.github.sha" | cut -c -10)
+		// -DparsersVersionOverride=$(curl -s https://api.github.com/repos/yeweroooo/kotatsu-halal/commits/feat%2Fhalal-selected-parsers -H "Accept: application/vnd.github.sha" | cut -c -10)
 		parsersVersion = System.getProperty('parsersVersionOverride')
 	}
 	//noinspection UseTomlInstead
-	implementation("com.github.YakaTeam:kotatsu-parsers:$parsersVersion") {
+	implementation("com.github.${parsersOwner}:${parsersRepo}:${parsersVersion}") {
 		exclude group: 'org.json', module: 'json'
 	}
 

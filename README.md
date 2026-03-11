@@ -10,11 +10,15 @@
 
 ### Parsers (Source code)
 
-https://github.com/YakaTeam/kotatsu-parsers
+https://github.com/yeweroooo/kotatsu-halal
 
 ### Report parsers issues
 
-https://github.com/YakaTeam/kotatsu-parsers/issues/new/
+https://github.com/yeweroooo/kotatsu-halal/issues/new/
+
+### Nightly APK
+
+Push a tag such as `nightly-20260311` on your fork to trigger the GitHub Actions APK release workflow.
 
 ****
 

@@ -1,0 +1,100 @@
+name: Build Yumemi APK
+
+on:
+    workflow_dispatch:
+    push:
+        tags:
+            - 'nightly-*'
+
+permissions:
+    contents: write
+
+jobs:
+    release:
+        runs-on: ubuntu-latest
+        steps:
+            -   name: Checkout repository
+                uses: actions/checkout@0c366fd6a839edf440554fa01a7085ccba70ac98 # v6.0.2
+                with:
+                    fetch-depth: 0
+
+            -   name: Set up Java environment
+                uses: actions/setup-java@fe779bf55ef683c9413269276a7588bb9cedf07a # v5.2.0
+                with:
+                    java-version: '17'
+                    distribution: 'temurin'
+
+            -   name: Set up Android SDK
+                uses: android-actions/setup-android@v3
+
+            -   name: Install Android SDK packages
+                shell: bash
+                run: |
+                    set +o pipefail
+                    yes 2> /dev/null | sdkmanager --licenses > /dev/null
+                    set -o pipefail
+                    sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+            -   name: Set up Gradle environment
+                uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+
+            -   name: Build nightly APK
+                shell: bash
+                run: |
+                    set -o pipefail
+                    ./gradlew :app:assembleNightly --stacktrace 2>&1 | tee gradle-build.log
+                    mkdir -p release
+                    apk_path="$(find app/build/outputs/apk/nightly -maxdepth 1 -name '*.apk' | head -n 1)"
+                    test -n "$apk_path"
+                    cp "$apk_path" "release/yumemi-${GITHUB_REF_NAME}.apk"
+
+            -   name: Summarize Gradle failure
+                if: failure()
+                shell: bash
+                run: |
+                    if [[ ! -f gradle-build.log ]]; then
+                        echo "::error::gradle-build.log was not created"
+                        exit 0
+                    fi
+
+                    matches="$(grep -E 'FAILURE:|What went wrong:|Execution failed for task|Caused by:|^[[:space:]]*e:' gradle-build.log | tail -n 20 || true)"
+
+                    if [[ -z "${matches}" ]]; then
+                        matches="$(tail -n 80 gradle-build.log || true)"
+                    fi
+
+                    while IFS= read -r line; do
+                        escaped="${line//%/%25}"
+                        escaped="${escaped//$'\r'/%0D}"
+                        escaped="${escaped//$'\n'/%0A}"
+                        echo "::error::${escaped}"
+                    done <<< "${matches}"
+
+            -   name: Upload workflow artifacts
+                if: success()
+                uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0
+                with:
+                    name: yumemi-${{ github.ref_name }}
+                    path: release/*.apk
+
+            -   name: Upload Gradle log
+                if: always()
+                uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0
+                with:
+                    name: gradle-log-${{ github.ref_name }}
+                    path: gradle-build.log
+
+            -   name: Publish GitHub release
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                shell: bash
+                run: |
+                    title="Yumemi Nightly ${GITHUB_REF_NAME#nightly-}"
+                    notes="Automated nightly APK build from ${GITHUB_SHA}."
+
+                    if gh release view "${GITHUB_REF_NAME}" > /dev/null 2>&1; then
+                        gh release upload "${GITHUB_REF_NAME}" release/*.apk --clobber
+                        gh release edit "${GITHUB_REF_NAME}" --title "${title}" --notes "${notes}"
+                    else
+                        gh release create "${GITHUB_REF_NAME}" release/*.apk --title "${title}" --notes "${notes}" --prerelease
+                    fi
