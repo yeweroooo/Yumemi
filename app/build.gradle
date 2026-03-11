@@ -130,6 +130,9 @@ android {
 dependencies {
 	def parsersOwner = findProperty('parsersRepoOwner') ?: 'yeweroooo'
 	def parsersRepo = findProperty('parsersRepoName') ?: 'kotatsu-halal'
+	def parsersDependency = rootProject.file('kotatsu-halal').exists() ?
+		'org.koitharu:kotatsu-parsers' :
+		"com.github.${parsersOwner}:${parsersRepo}"
 	def parsersVersion = libs.versions.parsers.get()
 	if (System.properties.containsKey('parsersVersionOverride')) {
 		// usage:
@@ -137,7 +140,7 @@ dependencies {
 		parsersVersion = System.getProperty('parsersVersionOverride')
 	}
 	//noinspection UseTomlInstead
-	implementation("com.github.${parsersOwner}:${parsersRepo}:${parsersVersion}") {
+	implementation("${parsersDependency}:${parsersVersion}") {
 		exclude group: 'org.json', module: 'json'
 	}
 

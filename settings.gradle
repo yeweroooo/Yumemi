@@ -28,5 +28,10 @@ dependencyResolutionManagement {
 	}
 }
 
+def localParsersBuild = file('kotatsu-halal')
+if (localParsersBuild.exists()) {
+	includeBuild(localParsersBuild)
+}
+
 include ':app'
 rootProject.name = "Yukimi"
